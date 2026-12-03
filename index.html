@@ -1414,11 +1414,13 @@
       }
     }
 
-    // 運営の絞り込み(すべて / 3期 / 4期 …)。運営の記録は、どの期にも出す
+    // 運営の絞り込み(すべて / 3期 / 4期 …)。運営の記録は、どの期にも出す。
+    // このアプリは5期だけなので、絞り込みのボタンは出さない(運営にも5期と運営の記録だけを見せる)
+    const SHOW_STAFF_FILTER = false
     function renderFeedFilter() {
-      feedFilterEl.hidden = !viewerIsStaff()
+      feedFilterEl.hidden = !(SHOW_STAFF_FILTER && viewerIsStaff())
       feedFilterEl.innerHTML = ""
-      if (!viewerIsStaff()) return
+      if (feedFilterEl.hidden) return
       const groups = groupOptions(feedPosts.map((p) => p.group))
       ;["", ...groups].forEach((g) => {
         const btn = document.createElement("button")
@@ -1449,10 +1451,14 @@
         return
       }
       feedSubEl.textContent = viewerIsStaff()
-        ? "運営として、すべての期の記録が見られます。いいねやコメントで一緒に参加できます。"
+        ? "運営として、5期のみなさんの記録が見られます。いいねやコメントで一緒に参加できます。"
         : `${feedGroup}のメンバーと運営の記録です。いいねやコメントを送ろう。`
       renderFeedFilter()
-      const posts = feedFilter ? feedPosts.filter((p) => p.group === feedFilter || p.group === STAFF_GROUP) : feedPosts
+      const posts = feedFilter
+        ? feedPosts.filter((p) => p.group === feedFilter || p.group === STAFF_GROUP)
+        : viewerIsStaff()
+          ? feedPosts.filter((p) => canUseOdai(p.group))
+          : feedPosts
       feedEmptyEl.hidden = posts.length > 0
       posts.slice(0, feedShown).forEach((post) => feedListEl.appendChild(buildFeedItem(post)))
       feedMoreBtn.hidden = posts.length <= feedShown
