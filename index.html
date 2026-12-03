@@ -4,6 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>はじめてのジャーナリング</title>
+  <meta name="description" content="SkipF 5期のみなさんのためのアプリです。毎日ひとつ届くお題に答えながら、自分の気持ちや考えに気づいていきます。1日1〜3分でOK。" />
+  <meta property="og:title" content="はじめてのジャーナリング" />
+  <meta property="og:description" content="SkipF 5期のみなさんのためのアプリです。毎日ひとつ届くお題に答えながら、自分の気持ちや考えに気づいていきます。1日1〜3分でOK。" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://fasting-test.github.io/oshikatsu-odai/" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;500;700;900&display=swap" />
@@ -24,7 +29,7 @@
   </div></div>
   <main id="main-el">
     <!-- デモ環境のときだけ出す(?demo=1) -->
-    <p class="demo-banner" id="demo-banner" hidden>デモ環境です。本番とは別のデータなので、どんな名前でも自由に試せます(日付は12/10として動きます)。</p>
+    <p class="demo-banner" id="demo-banner" hidden></p>
 
     <div class="tab-bar">
       <button type="button" id="tab-btn-student" class="active">わたしの記録</button>
@@ -317,6 +322,8 @@
     const FEED_PAGE_SIZE = 30
 
     const mainEl = document.getElementById("main-el")
+    // デモの案内文は、デモのときだけ入れる(HTMLに書いておくと、LINEのリンクの紹介文に拾われるため)
+    if (IS_DEMO) document.getElementById("demo-banner").textContent = "デモ環境です。本番とは別のデータなので、どんな名前でも自由に試せます(日付は12/10として動きます)。"
     document.getElementById("demo-banner").hidden = !IS_DEMO
     const tabs = {
       student: { btn: document.getElementById("tab-btn-student"), panel: document.getElementById("tab-panel-student") },
