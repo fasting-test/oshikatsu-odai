@@ -18,7 +18,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;500;700;900&display=swap" />
-  <link rel="stylesheet" href="style.css?v=26" />
+  <link rel="stylesheet" href="style.css?v=27" />
 </head>
 <body>
   <!-- 飾り: 右上の淡いピンクの円と、枝の線画 -->
@@ -255,6 +255,7 @@
         <div id="admin-loading" class="loading">読み込み中...</div>
         <div id="admin-list" hidden>
           <p class="admin-summary" id="admin-summary-text"></p>
+          <p class="admin-summary">お名前を押すと、その人の記録だけが下の「記録の管理」に出ます。</p>
           <div class="admin-table-wrap">
             <table>
               <thead>
@@ -270,8 +271,13 @@
             </table>
           </div>
 
-          <h2 class="admin-section-title">記録の管理</h2>
+          <h2 class="admin-section-title" id="admin-posts-title">記録の管理</h2>
           <p class="admin-summary">不適切な記録やコメントは「非表示にする」を押すと、メンバーの画面から消えます(記録は、本人の画面にはそのまま残ります)。「表示に戻す」で元に戻せます。</p>
+          <div class="admin-post-filter">
+            <label for="admin-post-member">メンバー別に見る</label>
+            <select id="admin-post-member"></select>
+          </div>
+          <p class="admin-summary" id="admin-post-count"></p>
           <div id="admin-posts"></div>
 
           <h2 class="admin-section-title">期の確認待ち</h2>
@@ -1804,7 +1810,18 @@
           ? Math.min(Math.max(dayOffsetFromStart(ODAI_START_DATE) + 1, 0), ODAI_LENGTH)
           : Math.min(Math.max(dayOffsetFromStart(s.start_date) + 1, 0), PROGRAM_LENGTH)
         const tr = document.createElement("tr")
-        tr.appendChild(cell(s.display_name))
+        const nameTd = document.createElement("td")
+        const nameBtn = document.createElement("button")
+        nameBtn.type = "button"
+        nameBtn.className = "admin-name-btn"
+        nameBtn.textContent = s.display_name
+        nameBtn.addEventListener("click", () => {
+          adminPostMember = s.display_name
+          renderAdminPosts()
+          document.getElementById("admin-posts-title").scrollIntoView({ behavior: "smooth", block: "start" })
+        })
+        nameTd.appendChild(nameBtn)
+        tr.appendChild(nameTd)
         tr.appendChild(cell(s.group || (s.group_candidate ? "確認待ち" : "未設定"), s.group ? "" : "muted"))
         tr.appendChild(cell(`${elapsed}日目`))
         const notes = (s.note_dates || []).length
@@ -1823,10 +1840,61 @@
       rosterSummaryEl.textContent = `登録済み: ${summaryGroups.map((g) => `${g}: ${groups[g] || 0}人`).join(" / ")}`
       renderRosterGroupOptions()
 
-      adminPostsEl.innerHTML = ""
-      data.posts.forEach((p) => adminPostsEl.appendChild(buildAdminPost(p)))
+      adminData = data
+      renderAdminPosts()
 
       renderAdminPending(data.students)
+    }
+
+    // ---- 管理者: 記録をメンバー別に見る ----
+
+    const adminPostMemberEl = document.getElementById("admin-post-member")
+    const adminPostCountEl = document.getElementById("admin-post-count")
+    let adminData = null
+    let adminPostMember = "" // 空 = すべて
+
+    adminPostMemberEl.addEventListener("change", () => {
+      adminPostMember = adminPostMemberEl.value
+      renderAdminPosts()
+    })
+
+    function renderAdminPosts() {
+      if (!adminData) return
+      const posts = adminData.posts
+      const countByName = {}
+      posts.forEach((p) => {
+        countByName[p.display_name] = (countByName[p.display_name] || 0) + 1
+      })
+      // ログインした人(記録0件も含む)と、記録のある人を名前順に
+      const names = new Set(Object.keys(countByName))
+      adminData.students.forEach((s) => names.add(s.display_name))
+      const sorted = [...names].sort((a, b) => a.localeCompare(b, "ja"))
+      if (adminPostMember && !names.has(adminPostMember)) adminPostMember = ""
+
+      adminPostMemberEl.innerHTML = ""
+      const all = document.createElement("option")
+      all.value = ""
+      all.textContent = `すべてのメンバー(${posts.length}件)`
+      adminPostMemberEl.appendChild(all)
+      sorted.forEach((name) => {
+        const opt = document.createElement("option")
+        opt.value = name
+        opt.textContent = `${name}(${countByName[name] || 0}件)`
+        adminPostMemberEl.appendChild(opt)
+      })
+      adminPostMemberEl.value = adminPostMember
+
+      const shown = adminPostMember ? posts.filter((p) => p.display_name === adminPostMember) : posts
+      adminPostCountEl.textContent = adminPostMember ? `${adminPostMember}さんの記録: ${shown.length}件` : `すべての記録: ${shown.length}件`
+      adminPostsEl.innerHTML = ""
+      if (shown.length === 0) {
+        const empty = document.createElement("p")
+        empty.className = "feed-empty"
+        empty.textContent = "まだ記録はありません"
+        adminPostsEl.appendChild(empty)
+        return
+      }
+      shown.forEach((p) => adminPostsEl.appendChild(buildAdminPost(p)))
     }
 
     // ---- 管理者: 期の確認待ち ----
